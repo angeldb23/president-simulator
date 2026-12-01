@@ -139,6 +139,7 @@ export interface TurnChoice {
   tag: string;
   description: string;
   riskLevel: 'bajo' | 'medio' | 'alto';
+  impactHints?: string[];
   requiresMinFunds?: number;
   requiresMinCapital?: number;
   triggersMinigame?: MinigameType;
@@ -204,6 +205,7 @@ export interface GameState {
   headlines: Headline[];
   lastNarrative: string;
   currentChoices: TurnChoice[];
+  recentChoiceIds?: string[];
   pendingMinigame: {
     type: MinigameType;
     title: string;

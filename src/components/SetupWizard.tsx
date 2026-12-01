@@ -41,33 +41,154 @@ const IDEOLOGIES: { id: Ideology; label: string }[] = [
   { id: 'libertario', label: 'Libertario' },
 ];
 
-const FIRST_NAMES = [
-  'Tomás', 'Lucía', 'Mateo', 'Valentina', 'Santiago', 'Camila',
-  'Martín', 'Sofía', 'Joaquín', 'Agustina', 'Nicolás', 'Florencia',
-  'Diego', 'Paula', 'Federico', 'Mariana', 'Lucas', 'Victoria',
-  'Andrés', 'Carolina', 'Gabriel', 'Daniela', 'Emiliano', 'Valeria',
-];
+interface NamePool {
+  first: string[];
+  last: string[];
+  cities?: string[];
+}
 
-const LAST_NAMES = [
-  'Vega', 'Mendoza', 'Rojas', 'Ferreyra', 'Sosa', 'Álvarez',
-  'Benítez', 'Navarro', 'Castro', 'Herrera', 'Morales', 'Peralta',
-  'Suárez', 'Quiroga', 'Romero', 'Cabrera', 'Giménez', 'Acosta',
-  'Domínguez', 'Silva', 'Pereyra', 'Medina', 'Ibarra', 'Córdoba',
-];
+const COUNTRY_PROFILES: Record<string, NamePool> = {
+  argentina: {
+    first: ['Tomás', 'Lucía', 'Mateo', 'Valentina', 'Santiago', 'Camila', 'Martín', 'Sofía', 'Joaquín', 'Agustina', 'Nicolás', 'Florencia', 'Facundo', 'Micaela'],
+    last: ['Vega', 'Ferreyra', 'Sosa', 'Benítez', 'Peralta', 'Quiroga', 'Cabrera', 'Giménez', 'Pereyra', 'Acosta', 'Ibarra', 'Córdoba', 'Ledesma', 'Alonso'],
+    cities: ['Buenos Aires', 'Córdoba', 'Rosario', 'Mendoza', 'Tucumán', 'La Plata', 'Salta', 'Mar del Plata'],
+  },
+  brasil: {
+    first: ['Gabriel', 'Juliana', 'Lucas', 'Beatriz', 'Rafael', 'Mariana', 'Thiago', 'Camila', 'Bruno', 'Larissa', 'Felipe', 'Amanda'],
+    last: ['Silva', 'Santos', 'Oliveira', 'Souza', 'Pereira', 'Costa', 'Rodrigues', 'Almeida', 'Nascimento', 'Lima', 'Ferreira', 'Carvalho'],
+    cities: ['São Paulo', 'Río de Janeiro', 'Belo Horizonte', 'Curitiba', 'Porto Alegre', 'Salvador', 'Brasilia'],
+  },
+  chile: {
+    first: ['Matías', 'Javiera', 'Sebastián', 'Catalina', 'Benjamín', 'Constanza', 'Vicente', 'Francisca', 'Cristóbal', 'Antonia'],
+    last: ['González', 'Muñoz', 'Rojas', 'Díaz', 'Pérez', 'Soto', 'Contreras', 'Sepúlveda', 'Morales', 'Valdivia'],
+    cities: ['Santiago', 'Valparaíso', 'Concepción', 'Antofagasta', 'Temuco', 'La Serena'],
+  },
+  uruguay: {
+    first: ['Federico', 'Carolina', 'Ignacio', 'Victoria', 'Rodrigo', 'Lucía', 'Agustín', 'Paula', 'Mauricio', 'Valeria'],
+    last: ['Rodríguez', 'Martínez', 'Fernández', 'Bentancur', 'Sosa', 'Silveira', 'Pereira', 'Lacombe', 'Núñez', 'Cardozo'],
+    cities: ['Montevideo', 'Salto', 'Paysandú', 'Maldonado', 'Rivera'],
+  },
+  colombia: {
+    first: ['Andrés', 'Laura', 'Juan Pablo', 'Daniela', 'Camilo', 'Manuela', 'Esteban', 'Alejandra', 'Felipe', 'Natalia'],
+    last: ['Gómez', 'Restrepo', 'Ospina', 'Vargas', 'Salazar', 'Ramírez', 'Cárdenas', 'Mejía', 'Rincón', 'Londoño'],
+    cities: ['Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Bucaramanga'],
+  },
+  mexico: {
+    first: ['Alejandro', 'Ximena', 'Carlos', 'Sofía', 'Diego', 'Fernanda', 'Emiliano', 'Regina', 'Mauricio', 'Andrea'],
+    last: ['Hernández', 'García', 'Martínez', 'López', 'González', 'Pérez', 'Sánchez', 'Ramírez', 'Cruz', 'Flores'],
+    cities: ['Ciudad de México', 'Guadalajara', 'Monterrey', 'Puebla', 'Tijuana', 'Mérida'],
+  },
+  peru: {
+    first: ['Renato', 'Valeria', 'Alonso', 'Camila', 'Rodrigo', 'Fiorella', 'Sergio', 'Jimena', 'Adrián', 'Luciana'],
+    last: ['Quispe', 'Flores', 'Vargas', 'Chávez', 'Mendoza', 'Castillo', 'Ramos', 'Salazar', 'Huamán', 'Paredes'],
+    cities: ['Lima', 'Arequipa', 'Trujillo', 'Cusco', 'Piura'],
+  },
+  espana: {
+    first: ['Pablo', 'Lucía', 'Álvaro', 'Carmen', 'Hugo', 'Elena', 'Adrián', 'Marta', 'Javier', 'Claudia'],
+    last: ['García', 'Fernández', 'López', 'Martínez', 'Sánchez', 'Navarro', 'Ruiz', 'Moreno', 'Jiménez', 'Ortega'],
+    cities: ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Málaga'],
+  },
+  usa: {
+    first: ['Liam', 'Emma', 'Noah', 'Olivia', 'Ethan', 'Hannah', 'Mason', 'Grace', 'Caleb', 'Claire', 'Logan', 'Sophia'],
+    last: ['Carter', 'Miller', 'Bennett', 'Hayes', 'Sullivan', 'Brooks', 'Turner', 'Parker', 'Mitchell', 'Foster', 'Reed', 'Collins'],
+    cities: ['Chicago', 'Austin', 'Miami', 'Boston', 'Denver', 'Seattle', 'Atlanta'],
+  },
+  canada: {
+    first: ['Liam', 'Charlotte', 'Olivier', 'Chloé', 'Noah', 'Émilie', 'Lucas', 'Sophie', 'William', 'Maya'],
+    last: ['Tremblay', 'Gagnon', 'Roy', 'MacLeod', 'Campbell', 'Bouchard', 'Wilson', 'Taylor', 'Leblanc', 'Stewart'],
+    cities: ['Toronto', 'Montreal', 'Vancouver', 'Ottawa', 'Calgary', 'Quebec'],
+  },
+  reino_unido: {
+    first: ['Oliver', 'Amelia', 'Harry', 'Charlotte', 'George', 'Emily', 'Arthur', 'Eleanor', 'Jack', 'Sophie'],
+    last: ['Smith', 'Taylor', 'Williams', 'Brown', 'Davies', 'Evans', 'Wilson', 'Clarke', 'Wright', 'Hughes'],
+    cities: ['Londres', 'Mánchester', 'Birmingham', 'Edimburgo', 'Liverpool', 'Bristol'],
+  },
+  francia: {
+    first: ['Lucas', 'Camille', 'Théo', 'Léa', 'Antoine', 'Chloé', 'Hugo', 'Manon', 'Julien', 'Claire'],
+    last: ['Martin', 'Bernard', 'Dubois', 'Laurent', 'Moreau', 'Lefèvre', 'Roux', 'Fournier', 'Mercier', 'Dupont'],
+    cities: ['París', 'Lyon', 'Marsella', 'Toulouse', 'Burdeos', 'Niza'],
+  },
+  alemania: {
+    first: ['Lukas', 'Hannah', 'Maximilian', 'Lena', 'Jonas', 'Anna', 'Felix', 'Laura', 'Tobias', 'Klara'],
+    last: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Hoffmann', 'Schulz'],
+    cities: ['Berlín', 'Múnich', 'Hamburgo', 'Colonia', 'Fráncfort', 'Stuttgart'],
+  },
+  italia: {
+    first: ['Lorenzo', 'Giulia', 'Matteo', 'Sofia', 'Alessandro', 'Chiara', 'Federico', 'Elena', 'Marco', 'Francesca'],
+    last: ['Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi', 'Romano', 'Colombo', 'Ricci', 'Marino', 'Conti'],
+    cities: ['Roma', 'Milán', 'Nápoles', 'Turín', 'Bolonia', 'Florencia'],
+  },
+  portugal: {
+    first: ['Diogo', 'Inês', 'Tiago', 'Mariana', 'João', 'Beatriz', 'Duarte', 'Sofia', 'Miguel', 'Leonor'],
+    last: ['Silva', 'Santos', 'Ferreira', 'Pereira', 'Oliveira', 'Costa', 'Martins', 'Sousa', 'Almeida', 'Ribeiro'],
+    cities: ['Lisboa', 'Oporto', 'Coímbra', 'Braga', 'Faro'],
+  },
+  japon: {
+    first: ['Haruto', 'Yui', 'Ren', 'Aoi', 'Sota', 'Hina', 'Kaito', 'Sakura', 'Takumi', 'Mei'],
+    last: ['Sato', 'Suzuki', 'Takahashi', 'Tanaka', 'Watanabe', 'Ito', 'Yamamoto', 'Nakamura', 'Kobayashi', 'Kato'],
+    cities: ['Tokio', 'Osaka', 'Kioto', 'Yokohama', 'Nagoya', 'Sapporo'],
+  },
+  china: {
+    first: ['Wei', 'Mei', 'Jun', 'Li', 'Hao', 'Fang', 'Ming', 'Ying', 'Tao', 'Lin'],
+    last: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang', 'Huang', 'Zhao', 'Wu', 'Zhou'],
+    cities: ['Pekín', 'Shanghái', 'Shenzhen', 'Cantón', 'Chengdu'],
+  },
+  corea_sur: {
+    first: ['Min-jun', 'Seo-yeon', 'Do-yun', 'Ji-woo', 'Ha-jun', 'Soo-jin', 'Ji-hoon', 'Yuna'],
+    last: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Cho', 'Yoon'],
+    cities: ['Seúl', 'Busan', 'Incheon', 'Daegu', 'Daejeon'],
+  },
+  india: {
+    first: ['Aarav', 'Ananya', 'Rohan', 'Priya', 'Vikram', 'Neha', 'Arjun', 'Kavya', 'Siddharth', 'Meera'],
+    last: ['Sharma', 'Patel', 'Verma', 'Gupta', 'Singh', 'Mehta', 'Nair', 'Kapoor', 'Rao', 'Iyer'],
+    cities: ['Nueva Delhi', 'Bombay', 'Bangalore', 'Chennai', 'Calcuta'],
+  },
+  rusia: {
+    first: ['Dmitri', 'Anastasia', 'Alexei', 'Ekaterina', 'Ivan', 'Olga', 'Sergei', 'Natalia', 'Nikolai', 'Elena'],
+    last: ['Ivanov', 'Smirnov', 'Kuznetsov', 'Popov', 'Sokolov', 'Lebedev', 'Kozlov', 'Novikov', 'Morozov', 'Volkov'],
+    cities: ['Moscú', 'San Petersburgo', 'Kazán', 'Novosibirsk', 'Ekaterimburgo'],
+  },
+  australia: {
+    first: ['Jack', 'Chloe', 'Lachlan', 'Ruby', 'Liam', 'Grace', 'Cooper', 'Mia', 'Ethan', 'Zoe'],
+    last: ['Smith', 'Jones', 'Williams', 'Brown', 'Wilson', 'Taylor', 'Anderson', 'Walker', 'White', 'Martin'],
+    cities: ['Sídney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaida'],
+  },
+  turquia: {
+    first: ['Emre', 'Elif', 'Mehmet', 'Zeynep', 'Kerem', 'Defne', 'Burak', 'Ayşe', 'Can', 'Selin'],
+    last: ['Yılmaz', 'Kaya', 'Demir', 'Çelik', 'Şahin', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan'],
+    cities: ['Estambul', 'Ankara', 'Esmirna', 'Bursa', 'Antalya'],
+  },
+};
 
-const COUNTRY_CITIES: Record<string, string[]> = {
-  argentina: ['Buenos Aires', 'Córdoba', 'Rosario', 'Mendoza', 'Tucumán', 'La Plata', 'Salta', 'Mar del Plata'],
-  brasil: ['São Paulo', 'Río de Janeiro', 'Belo Horizonte', 'Curitiba', 'Porto Alegre', 'Salvador', 'Brasilia'],
-  chile: ['Santiago', 'Valparaíso', 'Concepción', 'Antofagasta', 'Temuco', 'La Serena'],
-  uruguay: ['Montevideo', 'Salto', 'Paysandú', 'Maldonado', 'Rivera'],
-  colombia: ['Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Bucaramanga'],
-  mexico: ['Ciudad de México', 'Guadalajara', 'Monterrey', 'Puebla', 'Tijuana', 'Mérida'],
-  peru: ['Lima', 'Arequipa', 'Trujillo', 'Cusco', 'Piura'],
-  espana: ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Málaga'],
-  usa: ['Chicago', 'Austin', 'Miami', 'Boston', 'Denver', 'Seattle', 'Atlanta'],
-  francia: ['París', 'Lyon', 'Marsella', 'Toulouse', 'Burdeos'],
-  alemania: ['Berlín', 'Múnich', 'Hamburgo', 'Colonia', 'Fráncfort'],
-  uk: ['Londres', 'Mánchester', 'Birmingham', 'Edimburgo', 'Liverpool'],
+const REGION_POOLS: Record<string, NamePool> = {
+  latam: {
+    first: ['Mateo', 'Valentina', 'Santiago', 'Camila', 'Diego', 'Sofía', 'Andrés', 'Lucía', 'Gabriel', 'Daniela'],
+    last: ['Gómez', 'Rodríguez', 'Mendoza', 'Vargas', 'Morales', 'Castro', 'Herrera', 'Rojas', 'Silva', 'Ortega'],
+  },
+  norteamerica: {
+    first: ['Liam', 'Emma', 'Noah', 'Olivia', 'Ethan', 'Claire', 'Logan', 'Sophia'],
+    last: ['Carter', 'Miller', 'Bennett', 'Hayes', 'Brooks', 'Parker', 'Reed', 'Collins'],
+  },
+  europa: {
+    first: ['Lukas', 'Sofia', 'Marco', 'Elena', 'Hugo', 'Clara', 'Julian', 'Camille'],
+    last: ['Weber', 'Moretti', 'Laurent', 'Novak', 'Keller', 'Vandenberg', 'Rossi', 'Fischer'],
+  },
+  asia: {
+    first: ['Kenji', 'Min-ji', 'Arjun', 'Lin', 'Tariq', 'Sora', 'Nadia', 'Rohan'],
+    last: ['Tanaka', 'Kim', 'Patel', 'Chen', 'Nguyen', 'Rahman', 'Sato', 'Lim'],
+  },
+  africa: {
+    first: ['Kwame', 'Amina', 'Chidi', 'Zainab', 'Tariq', 'Nia', 'Kofi', 'Fatima'],
+    last: ['Mensah', 'Diallo', 'Okafor', 'Ndlovu', 'Traoré', 'Bello', 'Kamau', 'Toure'],
+  },
+  medio_oriente: {
+    first: ['Omar', 'Layla', 'Tariq', 'Noor', 'Youssef', 'Salma', 'Karim', 'Yasmin'],
+    last: ['Al-Mansoor', 'Haddad', 'Farouk', 'Nassar', 'Khoury', 'Saleh', 'Darwish', 'Zayd'],
+  },
+  oceania: {
+    first: ['Lachlan', 'Ruby', 'Jack', 'Talia', 'Cooper', 'Mia', 'Liam', 'Hana'],
+    last: ['Wilson', 'Taylor', 'Walker', 'Ngata', 'Brown', 'Reid', 'Martin', 'White'],
+  },
 };
 
 const FALLBACK_CITIES = [
@@ -90,13 +211,22 @@ function randomAge(): number {
   return 28 + Math.floor(Math.random() * 36); // 28 to 63
 }
 
-function randomCityForCountry(countryId: string): string {
-  const list = COUNTRY_CITIES[countryId] || FALLBACK_CITIES;
-  return pickRandom(list);
+function getPoolForCountry(country: CountryConfig): NamePool {
+  if (COUNTRY_PROFILES[country.id]) return COUNTRY_PROFILES[country.id];
+  const reg = (country as CountryConfig & { region?: string }).region;
+  if (reg && REGION_POOLS[reg]) return REGION_POOLS[reg];
+  return REGION_POOLS.latam;
 }
 
-function randomName(): string {
-  return `${pickRandom(FIRST_NAMES)} ${pickRandom(LAST_NAMES)}`;
+function randomCityForCountry(country: CountryConfig): string {
+  const pool = getPoolForCountry(country);
+  if (pool.cities && pool.cities.length > 0) return pickRandom(pool.cities);
+  return pickRandom(FALLBACK_CITIES);
+}
+
+function randomNameForCountry(country: CountryConfig): string {
+  const pool = getPoolForCountry(country);
+  return `${pickRandom(pool.first)} ${pickRandom(pool.last)}`;
 }
 
 export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
@@ -123,9 +253,10 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
 
   // Step 3 (randomized on every new game)
   const initialCountry = ALL_WORLD_COUNTRIES.find((c) => c.id === 'argentina') || ALL_WORLD_COUNTRIES[0];
-  const [name, setName] = useState(() => randomName());
+  const [name, setName] = useState(() => randomNameForCountry(initialCountry));
+  const [nameEditedManually, setNameEditedManually] = useState(false);
   const [age, setAge] = useState(() => randomAge());
-  const [city, setCity] = useState(() => randomCityForCountry(initialCountry.id));
+  const [city, setCity] = useState(() => randomCityForCountry(initialCountry));
   const [cityEditedManually, setCityEditedManually] = useState(false);
   const [profession, setProfession] = useState<Profession>(() => pickRandom(PROFESSIONS).id);
   const [ideology, setIdeology] = useState<Ideology>(() => pickRandom(IDEOLOGIES).id);
@@ -133,9 +264,10 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
   const [partyId, setPartyId] = useState<string>(() => pickRandom(initialCountry.parties).id);
 
   const randomizeProfile = (country: CountryConfig) => {
-    setName(randomName());
+    setName(randomNameForCountry(country));
+    setNameEditedManually(false);
     setAge(randomAge());
-    setCity(randomCityForCountry(country.id));
+    setCity(randomCityForCountry(country));
     setCityEditedManually(false);
     setProfession(pickRandom(PROFESSIONS).id);
     setIdeology(pickRandom(IDEOLOGIES).id);
@@ -168,15 +300,13 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
       });
       setCustomCountryObj(built);
       setPartyId(pickRandom(built.parties).id);
-      if (!cityEditedManually) {
-        setCity(pickRandom(FALLBACK_CITIES));
-      }
+      if (!nameEditedManually) setName(randomNameForCountry(built));
+      if (!cityEditedManually) setCity(pickRandom(FALLBACK_CITIES));
     } else {
       const c = ALL_WORLD_COUNTRIES.find((x) => x.id === selectedCountryId) || ALL_WORLD_COUNTRIES[0];
       setPartyId(pickRandom(c.parties).id);
-      if (!cityEditedManually) {
-        setCity(randomCityForCountry(c.id));
-      }
+      if (!nameEditedManually) setName(randomNameForCountry(c));
+      if (!cityEditedManually) setCity(randomCityForCountry(c));
     }
     setStep(2);
   };
@@ -542,7 +672,10 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
                 <label className="mb-1 block text-xs text-zinc-400">Nombre y Apellido</label>
                 <input
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setNameEditedManually(true);
+                  }}
                   className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>

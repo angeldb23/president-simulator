@@ -114,6 +114,7 @@ export function createInitialGameState(
     headlines: initialHeadlines,
     lastNarrative: introNarrative,
     currentChoices: [],
+    recentChoiceIds: [],
     pendingMinigame: null,
     history: [],
     endGameReason: null,
@@ -121,6 +122,7 @@ export function createInitialGameState(
   };
 
   baseState.currentChoices = generateChoicesForState(baseState);
+  baseState.recentChoiceIds = baseState.currentChoices.map((c) => c.id);
   return baseState;
 }
 
@@ -153,15 +155,20 @@ function shuffleArray<T>(items: T[]): T[] {
   return arr;
 }
 
+const MILESTONE_IDS = new Set(['lanzar_candidatura', 'ir_a_elecciones', 'cerrar_mandato']);
+
 function pickRotatingChoices(
   pool: TurnChoice[],
-  prevChoiceIds: string[],
+  recentChoiceIds: string[],
   currentFunds: number,
   count = 4
 ): TurnChoice[] {
-  const fresh = shuffleArray(pool.filter((c) => !prevChoiceIds.includes(c.id)));
-  const repeated = shuffleArray(pool.filter((c) => prevChoiceIds.includes(c.id)));
-  const ordered = [...fresh, ...repeated];
+  // Prefer cards not seen in the last several turns; if pool is exhausted, fall back to oldest seen first
+  const unseen = shuffleArray(pool.filter((c) => !recentChoiceIds.includes(c.id)));
+  const seenOrderedByOldest = pool
+    .filter((c) => recentChoiceIds.includes(c.id))
+    .sort((a, b) => recentChoiceIds.indexOf(a.id) - recentChoiceIds.indexOf(b.id));
+  const ordered = [...unseen, ...seenOrderedByOldest];
 
   const selected: TurnChoice[] = [];
   // Ensure at least 2 affordable options so the player is never soft-locked
@@ -446,6 +453,192 @@ export function generateChoicesForState(
           },
         }),
       },
+      {
+        id: 'podcast_joven',
+        label: 'Ir a un podcast / stream popular sin libreto',
+        tag: 'Streaming',
+        description: 'Conversación distendida de dos horas que te humaniza ante audiencias jóvenes.',
+        riskLevel: 'bajo',
+        impactHints: ['+Conocimiento', '+Imagen', '+Redes'],
+        effect: (s) => ({
+          narrative: `Te sentaste con auriculares a charlar de política, música y economía en uno de los streams más vistos de ${s.country.name}. Muchos te descubrieron por primera vez.`,
+          headlines: buildHeadlines(
+            s.country,
+            `${s.player.name} busca captar el voto joven en plataformas de streaming.`,
+            `Críticas por el tono informal de ${s.player.name} frente a temas sensibles.`,
+            `Clip del stream de ${s.player.name} supera los 600k likes en pocas horas.`
+          ),
+          metricDeltas: {
+            awareness: Math.round(7 * speedMult),
+            mediaRelevance: Math.round(7 * speedMult),
+            approval: Math.round(4 * speedMult),
+          },
+        }),
+      },
+      {
+        id: 'reclamo_vecinal',
+        label: 'Encabezar reclamo vecinal por inseguridad y servicios',
+        tag: 'Calle / Demanda',
+        description: 'Te ponés al frente de una protesta legítima y ganás visibilidad rápida.',
+        riskLevel: 'medio',
+        impactHints: ['+Capital', '+Imagen', '+Rechazo'],
+        effect: (s) => ({
+          narrative: `Acompañaste a vecinos de ${s.player.city} en una movilización pacífica frente al municipio. La TV cubrió el reclamo y quedaste como la voz de la protesta.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Autoridades locales acusan a ${s.player.name} de "politizar un reclamo vecinal".`,
+            `Vecinos de ${s.player.city} exigen respuestas y respaldan a ${s.player.name}.`,
+            `Tensión y cánticos en ${s.player.city}: ${s.player.name} lideró la marcha.`
+          ),
+          metricDeltas: {
+            politicalCapital: Math.round(6 * speedMult),
+            awareness: Math.round(5 * speedMult),
+            approval: Math.round(4 * speedMult),
+            rejection: 2,
+          },
+        }),
+      },
+      {
+        id: 'libro_propuestas',
+        label: 'Publicar libro o manifiesto con tu proyecto de país',
+        tag: 'Ideas / Prensa',
+        description: 'Posiciona tu perfil intelectual y genera gira de presentaciones en medios.',
+        riskLevel: 'bajo',
+        requiresMinFunds: 4,
+        impactHints: ['-Fondos', '+Relevancia', '-Rechazo'],
+        effect: (s) => ({
+          narrative: `Lanzaste tu libro programático en la feria local de ${s.player.city}. Te invitaron a columnas y mesas de análisis para debatir tus ideas.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Presentación del manifiesto político de ${s.player.name} reúne a dirigentes y prensa.`,
+            `Reseñas críticas cuestionan la falta de autocrítica en el libro de ${s.player.name}.`,
+            `¿Alguien leyó el libro de ${s.player.name}? Debate intenso en redes.`
+          ),
+          metricDeltas: {
+            funds: -4,
+            mediaRelevance: Math.round(6 * speedMult),
+            approval: Math.round(3 * speedMult),
+            rejection: -2,
+          },
+        }),
+      },
+      {
+        id: 'alianza_intendentes',
+        label: 'Tejer acuerdos con intendentes y concejales del interior',
+        tag: 'Rosca Territorial',
+        description: 'Suma estructura territorial y aliados reales en distintos distritos.',
+        riskLevel: 'medio',
+        requiresMinFunds: 6,
+        impactHints: ['-Fondos', '+Capital', '+Aliado'],
+        effect: (s) => ({
+          narrative: `Viajaste por rutas del interior cerrando cafés y acuerdos de listas con jefes comunales. Tu armado dejó de ser solo de una ciudad.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Intendentes buscan nuevo liderazgo y se reúnen con ${s.player.name}.`,
+            `Denuncian viejo clientelismo en los acuerdos territoriales de ${s.player.name}.`,
+            `Mapa en movimiento: ${s.player.name} pisa fuerte en el interior.`
+          ),
+          metricDeltas: {
+            funds: -6,
+            politicalCapital: Math.round(8 * speedMult),
+            partyInfluence: Math.round(5 * speedMult),
+          },
+          unlockAlly: s.allies.length < 4 ? 'Liga de Intendentes del Interior' : undefined,
+        }),
+      },
+      {
+        id: 'cruce_tv_vivo',
+        label: 'Aceptar debate picante en panel político nocturno',
+        tag: 'Minijuego · TV',
+        description: 'Te enfrentás a panelistas hostiles en vivo. Si salís bien, pegás un salto enorme.',
+        riskLevel: 'alto',
+        triggersMinigame: 'crisis_tv',
+        impactHints: ['Minijuego TV', '+Relevancia', '+Conocimiento'],
+        effect: (s) => ({
+          narrative: `Fuiste al programa político más visto de la noche en ${s.country.name}. Cada respuesta se midió segundo a segundo.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Fuerte repercusión tras el paso de ${s.player.name} por el prime time.`,
+            `Cruces al rojo vivo entre panelistas y ${s.player.name} en televisión abierta.`,
+            `El rating explotó anoche con ${s.player.name} en el piso.`
+          ),
+          metricDeltas: {
+            awareness: Math.round(6 * speedMult),
+            mediaRelevance: Math.round(8 * speedMult),
+          },
+        }),
+      },
+      {
+        id: 'amparo_judicial',
+        label: 'Presentar amparo judicial contra tarifazo o impuesto local',
+        tag: 'Justicia / Consumo',
+        description: 'Defendés el bolsillo ciudadano en tribunales y ganás simpatía popular.',
+        riskLevel: 'bajo',
+        impactHints: ['+Imagen', '+Conocimiento', '+Capital'],
+        effect: (s) => ({
+          narrative: `Presentaste una medida cautelar que frenó un aumento impopular en ${s.player.city}. Comerciantes y vecinos celebraron la jugada.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Fallo judicial frena aumento tras presentación encabezada por ${s.player.name}.`,
+            `El gobierno advierte que el amparo de ${s.player.name} desfinancia servicios básicos.`,
+            `Victoria en tribunales y aplausos para ${s.player.name} en redes.`
+          ),
+          metricDeltas: {
+            approval: Math.round(6 * speedMult),
+            awareness: Math.round(4 * speedMult),
+            politicalCapital: Math.round(4 * speedMult),
+          },
+        }),
+      },
+      {
+        id: 'operativo_infiltracion',
+        label: 'Contratar consultora de datos y campaña encubierta en redes',
+        tag: 'Guerra Digital',
+        description: 'Acelera visibilidad y golpea rivales, pero deja rastro si la prensa investiga.',
+        riskLevel: 'alto',
+        requiresMinFunds: 8,
+        impactHints: ['-Fondos', '+Conocimiento', '⚠️ Dossier'],
+        effect: (s) => ({
+          narrative: `Usaste microsegmentación agresiva y cuentas satélite para instalar tu agenda y desgastar a los punteros locales.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Crece de golpe la conversación digital alrededor de ${s.player.name}.`,
+            `Investigan granjas de cuentas que atacan a rivales de ${s.player.name}.`,
+            `¿Orgánico o pautado? Sospechas por la ola viral de ${s.player.name}.`
+          ),
+          metricDeltas: {
+            funds: -8,
+            awareness: Math.round(9 * speedMult),
+            mediaRelevance: Math.round(8 * speedMult),
+            rejection: 3,
+          },
+          hiddenDeltas: { pressDossier: 12 },
+        }),
+      },
+      {
+        id: 'evento_cultural',
+        label: 'Impulsar festival cultural y deportivo gratuito en tu distrito',
+        tag: 'Comunidad',
+        description: 'Evento masivo familiar que baja fuerte tu rechazo y suma simpatía.',
+        riskLevel: 'bajo',
+        requiresMinFunds: 5,
+        impactHints: ['-Fondos', '+Imagen', '-Rechazo'],
+        effect: (s) => ({
+          narrative: `Organizaste un festival con bandas locales y torneos barriales en ${s.player.city}. Miles de familias pasaron por el predio y te asociaron con buena energía.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Gran convocatoria en festival comunitario impulsado por ${s.player.name}.`,
+            `Opositores critican el uso político de eventos culturales en ${s.player.city}.`,
+            `Música, fútbol y selfie con ${s.player.name}: postal del domingo.`
+          ),
+          metricDeltas: {
+            funds: -5,
+            approval: Math.round(7 * speedMult),
+            rejection: -4,
+            awareness: Math.round(4 * speedMult),
+          },
+        }),
+      },
     ];
 
     const choices = pickRotatingChoices(pool, prevChoiceIds, metrics.funds, 4);
@@ -715,6 +908,167 @@ export function generateChoicesForState(
           },
         }),
       },
+      {
+        id: 'encuesta_fuga',
+        label: 'Publicar encuesta propia mostrando crecimiento imparable',
+        tag: 'Estrategia / Percepción',
+        description: 'Instala clima de victoria para atraer voto útil, aunque genera escepticismo.',
+        riskLevel: 'medio',
+        requiresMinFunds: 6,
+        impactHints: ['-Fondos', '+Votos', '+Relevancia'],
+        effect: (s) => ({
+          narrative: `Difundiste un estudio de opinión que te ubica peleando el primer lugar. Varios dirigentes indecisos empezaron a llamarte para sumarse.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Nueva encuesta marca fuerte ascenso de ${s.player.name} hacia la recta final.`,
+            `Consultoras rivales denuncian "encuestas dibujadas" para manipular el voto útil.`,
+            `¿Sorpresa en las urnas? Los números que agitan la campaña.`
+          ),
+          metricDeltas: {
+            funds: -6,
+            polling: Math.round(3 * speedMult),
+            mediaRelevance: 6,
+          },
+        }),
+      },
+      {
+        id: 'pacto_tercer_partido',
+        label: 'Negociar bajada de un candidato menor a cambio de ministerios',
+        tag: 'Acuerdo Electoral',
+        description: 'Absorbés votos de un competidor chico, pero sumás deuda política.',
+        riskLevel: 'medio',
+        impactHints: ['+Votos', '+Capital', '⚠️ Deuda'],
+        effect: (s) => ({
+          narrative: `En una reunión reservada convenciste a un candidato de 4% de bajar su lista y apoyar la tuya a cambio de lugares clave en un futuro gabinete.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Sorpresa: espacio menor declina su candidatura y se suma al frente de ${s.player.name}.`,
+            `Acusan a ${s.player.name} de "repartir cargos antes de ganar la elección".`,
+            `Reconfiguración del tablero electoral tras la alianza de último momento.`
+          ),
+          metricDeltas: {
+            polling: Math.round(4.5 * speedMult),
+            politicalCapital: Math.round(5 * speedMult),
+            rejection: 2,
+          },
+          addDebt: 'Frente Aliado (promesa de ministerios)',
+          unlockAlly: 'Ex-Candidato Aliado',
+        }),
+      },
+      {
+        id: 'gira_exterior',
+        label: 'Viaje relámpago a cumbre internacional y bancos de inversión',
+        tag: 'Perfil Estadista',
+        description: 'Da imagen presidencial ante mercados y prensa seria.',
+        riskLevel: 'bajo',
+        requiresMinFunds: 10,
+        impactHints: ['-Fondos', '+Imagen', '-Rechazo'],
+        effect: (s) => ({
+          narrative: `Te sacaste fotos con mandatarios extranjeros y expusiste ante fondos de inversión. Volviste con aire de estadista frente a tus rivales locales.`,
+          headlines: buildHeadlines(
+            s.country,
+            `${s.player.name} cosecha respaldos internacionales en gira previa a los comicios.`,
+            `Críticas por viajar al exterior en medio de las necesidades urgentes de ${s.country.name}.`,
+            `Postal diplomática de ${s.player.name}: ¿suma votos o es solo marketing?`
+          ),
+          metricDeltas: {
+            funds: -10,
+            approval: Math.round(5 * speedMult),
+            rejection: -3,
+            polling: Math.round(2.5 * speedMult),
+          },
+        }),
+      },
+      {
+        id: 'recorrida_mercado',
+        label: 'Caminata sin custodia por mercados y transporte público',
+        tag: 'Cercanía Real',
+        description: 'Escuchás precios y reclamos cara a cara; alto impacto emocional en TV.',
+        riskLevel: 'bajo',
+        impactHints: ['+Imagen', '+Votos', '-Rechazo'],
+        effect: (s) => ({
+          narrative: `Subiste al transporte público y charlaste con feriantes sobre el costo de vida. La escena natural contrastó fuerte con los actos armados de tus rivales.`,
+          headlines: buildHeadlines(
+            s.country,
+            `${s.player.name} recorre barrios y mercados escuchando reclamos por la inflación.`,
+            `Sectores oficialistas califican la caminata de "puesta en escena populista".`,
+            `Video sin edición de ${s.player.name} en el colectivo conmueve en redes.`
+          ),
+          metricDeltas: {
+            approval: Math.round(6 * speedMult),
+            polling: Math.round(3 * speedMult),
+            rejection: -3,
+          },
+        }),
+      },
+      {
+        id: 'promesa_vivienda_empleo',
+        label: 'Anunciar plan de crédito hipotecario y primer empleo joven',
+        tag: 'Propuesta Social',
+        description: 'Conecta fuerte con familias jóvenes y clase media trabajadora.',
+        riskLevel: 'bajo',
+        impactHints: ['+Votos', '+Imagen', '+Conocimiento'],
+        effect: (s) => ({
+          narrative: `Presentaste un programa concreto de acceso a la vivienda y reducción de cargas para contratar jóvenes. El anuncio dominó la agenda del día.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Fuerte expectativa por el plan de vivienda y empleo anunciado por ${s.player.name}.`,
+            `Economistas cuestionan de dónde saldrán los fondos para el plan de ${s.player.name}.`,
+            `Tendencia nacional: miles consultan los requisitos de la propuesta de ${s.player.name}.`
+          ),
+          metricDeltas: {
+            polling: Math.round(3.5 * speedMult),
+            approval: Math.round(4 * speedMult),
+            awareness: 4,
+          },
+        }),
+      },
+      {
+        id: 'contraataque_fake',
+        label: 'Desmontar en vivo una campaña de noticias falsas en tu contra',
+        tag: 'Defensa / Prensa',
+        description: 'Frena operaciones rivales y te deja bien parado ante votantes independientes.',
+        riskLevel: 'medio',
+        impactHints: ['-Rechazo', '+Relevancia', '+Imagen'],
+        effect: (s) => ({
+          narrative: `Mostraste pruebas y peritajes en conferencia de prensa desmintiendo un audio manipulado que circulaba en tu contra. El golpe rival salió por la culata.`,
+          headlines: buildHeadlines(
+            s.country,
+            `${s.player.name} expone maniobra de desinformación en plena campaña.`,
+            `Tensión política tras acusaciones cruzadas por noticias falsas.`,
+            `Plot twist en campaña: el audio contra ${s.player.name} era falso.`
+          ),
+          metricDeltas: {
+            rejection: -5,
+            mediaRelevance: 7,
+            approval: Math.round(4 * speedMult),
+          },
+        }),
+      },
+      {
+        id: 'acto_cierre_simbolico',
+        label: 'Acto multitudinario con referente histórico y show popular',
+        tag: 'Mística / Cierre',
+        description: 'Consolida tu núcleo duro y muestra músculo electoral en todo el país.',
+        riskLevel: 'medio',
+        requiresMinFunds: 11,
+        impactHints: ['-Fondos', '+Votos', '+Capital'],
+        effect: (s) => ({
+          narrative: `Llenaste un estadio abierto con banderas, música y un discurso encendido. La transmisión en vivo mostró que tenés épica y gente en la calle.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Estadio colmado: ${s.player.name} exhibe poder de movilización.`,
+            `Críticas por el despliegue y el gasto del mega-acto de ${s.player.name}.`,
+            `Impactantes postales del acto de ${s.player.name} recorren el país.`
+          ),
+          metricDeltas: {
+            funds: -11,
+            polling: Math.round(4.5 * speedMult),
+            politicalCapital: Math.round(5 * speedMult),
+            awareness: 5,
+          },
+        }),
+      },
     ];
 
     const choices = pickRotatingChoices(pool, prevChoiceIds, metrics.funds, 4);
@@ -967,6 +1321,191 @@ export function generateChoicesForState(
           },
         }),
       },
+      {
+        id: 'reforma_laboral_pyme',
+        label: 'Impulsar ley de modernización laboral para PyMEs',
+        tag: 'Minijuego · Congreso',
+        description: 'Negociá en el Congreso incentivos para contratar personal formal.',
+        riskLevel: 'medio',
+        triggersMinigame: 'congreso',
+        impactHints: ['Minijuego Congreso', '+Empleo', '+Actividad'],
+        effect: (s) => ({
+          narrative: `Enviaste un proyecto de incentivo al empleo formal y reducción de litigiosidad al ${s.country.congressName}. El debate dividió aguas entre cámaras y gremios.`,
+          headlines: buildHeadlines(
+            s.country,
+            `El Ejecutivo busca destrabar la creación de empleo formal en el ${s.country.congressName}.`,
+            `Sindicatos rechazan cambios en convenios y evalúan medidas de fuerza.`,
+            `Debate caliente: ¿más empleo o pérdida de derechos?`
+          ),
+          metricDeltas: {
+            unemployment: -0.7,
+            activity: 0.7,
+            socialConflict: 5,
+          },
+        }),
+      },
+      {
+        id: 'cumbre_diplomatica',
+        label: 'Firmar acuerdo comercial y energético con potencia extranjera',
+        tag: 'Política Exterior',
+        description: 'Atrae inversiones de mediano plazo y baja el riesgo país.',
+        riskLevel: 'bajo',
+        impactHints: ['-Riesgo País', '+Reservas', '+Imagen'],
+        effect: (s) => ({
+          narrative: `Recibiste a una delegación de alto nivel en ${s.country.presidentialPalace} y firmaste convenios de inversión en energía y tecnología.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Histórico acuerdo bilateral promete inversiones millonarias para ${s.country.name}.`,
+            `Sectores nacionalistas cuestionan concesiones estratégicas del pacto exterior.`,
+            `Buen clima en los mercados tras la foto diplomática de ${s.player.name}.`
+          ),
+          metricDeltas: {
+            countryRisk: -45,
+            reserves: 6,
+            approval: 4,
+            activity: 0.5,
+          },
+        }),
+      },
+      {
+        id: 'bajar_tarifas_emergencia',
+        label: 'Congelar tarifas y lanzar canasta básica subsidiada',
+        tag: 'Alivio Social',
+        description: 'Calma la calle y sube imagen rápido, pero presiona inflación y reservas.',
+        riskLevel: 'medio',
+        impactHints: ['-Conflictividad', '+Imagen', '-Reservas'],
+        effect: (s) => ({
+          narrative: `Frenaste aumentos de servicios públicos y acordaste precios de referencia en supermercados. El alivio fue inmediato, aunque el fisco sintió el golpe.`,
+          headlines: buildHeadlines(
+            s.country,
+            `El Gobierno frena subas tarifarias para proteger el ingreso familiar.`,
+            `Advierten por desabastecimiento y mayor déficit fiscal tras los congelamientos.`,
+            `Respiro en las góndolas: la medida más popular de la semana.`
+          ),
+          metricDeltas: {
+            approval: 7,
+            socialConflict: -12,
+            reserves: -7,
+            countryRisk: 40,
+            inflation: s.metrics.inflation > 10 ? 3 : 0.5,
+          },
+        }),
+      },
+      {
+        id: 'crisis_cambiaria_intervencion',
+        label: 'Intervenir en el mercado cambiario para frenar corrida del dólar',
+        tag: 'Emergencia Financiera',
+        description: 'Contiene la inflación inmediata usando reservas del Banco Central.',
+        riskLevel: 'alto',
+        impactHints: ['-Reservas', '-Inflación', '-Riesgo País'],
+        effect: (s) => ({
+          narrative: `Autorizaste al Banco Central a vender divisas fuerte para aplastar la brecha cambiaria. El dólar se calmó, pero las arcas quedaron más flacas.`,
+          headlines: buildHeadlines(
+            s.country,
+            `El Banco Central doma la volatilidad cambiaria con fuerte intervención.`,
+            `Alarma entre economistas por la pérdida acelerada de reservas netas.`,
+            `Dólar quieto por ahora, pero ¿cuánto poder de fuego queda?`
+          ),
+          metricDeltas: {
+            reserves: -12,
+            inflation: s.metrics.inflation > 10 ? -5 : -0.6,
+            countryRisk: -25,
+          },
+        }),
+      },
+      {
+        id: 'cambio_gabinete',
+        label: 'Renovar el gabinete y sumar figuras independientes',
+        tag: 'Oxigenación Política',
+        description: 'Recupera aire en Congreso y opinión pública tras momentos de desgaste.',
+        riskLevel: 'bajo',
+        impactHints: ['+Congreso', '+Imagen', '-Rechazo'],
+        effect: (s) => ({
+          narrative: `Pediste la renuncia a ministros desgastados y sumaste técnicos respetados y dirigentes provinciales. El relanzamiento dio nuevo impulso a tu gestión.`,
+          headlines: buildHeadlines(
+            s.country,
+            `${s.player.name} oxigena su gabinete buscando mayor volumen político.`,
+            `Internas y pases de factura entre los funcionarios salientes.`,
+            `Nuevo equipo en ${s.country.presidentialPalace}: ¿cambio de rumbo o maquillaje?`
+          ),
+          metricDeltas: {
+            congressSupport: 8,
+            approval: 5,
+            rejection: -5,
+            governorsRelation: 6,
+          },
+        }),
+      },
+      {
+        id: 'dialogo_social_pacto',
+        label: 'Convocar mesa de diálogo entre empresarios, sindicatos y oposición',
+        tag: 'Consenso',
+        description: 'Reduce fuertemente la conflictividad social y mejora la gobernabilidad.',
+        riskLevel: 'bajo',
+        impactHints: ['-Conflictividad', '+Congreso', '+Imagen'],
+        effect: (s) => ({
+          narrative: `Sentaste en la misma mesa a cámaras empresarias, centrales obreras y jefes de bloque. Se firmó una tregua de 180 días por la estabilidad.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Histórica foto de consenso en ${s.country.presidentialPalace} baja la tensión social.`,
+            `Sectores radicalizados critican la "tibieza" de la mesa de diálogo.`,
+            `Un respiro político: bajan los paros y mejora el clima en el ${s.country.congressName}.`
+          ),
+          metricDeltas: {
+            socialConflict: -14,
+            congressSupport: 7,
+            approval: 4,
+            countryRisk: -30,
+          },
+        }),
+      },
+      {
+        id: 'desregulacion_inversion',
+        label: 'Lanzar régimen de desregulación e incentivos a grandes inversiones',
+        tag: 'Economía / Mercado',
+        description: 'Dispara actividad y baja riesgo país, con resistencia de sectores proteccionistas.',
+        riskLevel: 'medio',
+        impactHints: ['+Actividad', '-Riesgo País', '+Empleo'],
+        effect: (s) => ({
+          narrative: `Eliminaste cientos de trabas burocráticas y garantizaste estabilidad tributaria por 20 años para grandes proyectos. Anunciaron inversiones en minería, tech y energía.`,
+          headlines: buildHeadlines(
+            s.country,
+            `Lluvia de anuncios de inversión tras el paquete desregulador de ${s.player.name}.`,
+            `Industria local y oposición advierten por competencia desigual sin protección.`,
+            `Bolsa en alza y expectativa por nuevos puestos de trabajo.`
+          ),
+          metricDeltas: {
+            activity: 1.2,
+            countryRisk: -55,
+            unemployment: -0.7,
+            socialConflict: 5,
+          },
+        }),
+      },
+      {
+        id: 'presupuesto_ciencia_educacion',
+        label: 'Reforzar presupuesto de universidades, salud y ciencia',
+        tag: 'Inversión Social',
+        description: 'Gran respaldo ciudadano y caída del rechazo, a costa de presión fiscal.',
+        riskLevel: 'bajo',
+        impactHints: ['+Imagen', '-Conflictividad', '+Rechazo↓'],
+        effect: (s) => ({
+          narrative: `Anunciaste recomposición salarial docente, becas científicas y equipamiento hospitalario. Las plazas se llenaron de apoyo y bajó la tensión callejera.`,
+          headlines: buildHeadlines(
+            s.country,
+            `${s.player.name} prioriza educación y salud pública en la redistribución presupuestaria.`,
+            `Acreedores miran con cautela el aumento del gasto público.`,
+            `Festejo en universidades y hospitales tras el anuncio presidencial.`
+          ),
+          metricDeltas: {
+            approval: 8,
+            rejection: -5,
+            socialConflict: -10,
+            countryRisk: 30,
+            reserves: -4,
+          },
+        }),
+      },
     ];
 
     const choices = pickRotatingChoices(pool, prevChoiceIds, metrics.funds, 4);
@@ -1147,18 +1686,30 @@ export function applyChoiceToState(
     }
   }
 
-  // Living World / Random Event check (15-25% chance each turn)
+  // Living World / Random Event check
   let eventNote = '';
   const roll = Math.random();
-  if (state.hidden.pressDossier > 45 && roll < 0.35) {
+  if (state.hidden.pressDossier > 45 && roll < 0.30) {
     state.metrics.approval -= 7;
     state.metrics.rejection += 8;
     state.hidden.judicialRisk = clamp(state.hidden.judicialRisk + 12, 0, 100);
     eventNote = ' ⚠️ FILTRACIÓN: La prensa publicó documentos sobre tus aportes reservados.';
-  } else if (state.stage === 'presidencia' && roll < 0.22) {
-    state.metrics.countryRisk += 60;
+  } else if (state.stage === 'presidencia' && roll < 0.18) {
+    state.metrics.countryRisk += 55;
     state.metrics.reserves -= 4;
     eventNote = ' 🌍 SHOCK EXTERNO: Suba de tasas internacionales golpeó a los mercados emergentes.';
+  } else if (state.stage === 'presidencia' && roll >= 0.18 && roll < 0.28) {
+    state.metrics.reserves += 5;
+    state.metrics.activity += 0.4;
+    eventNote = ' 📈 VIENTO DE COLA: Subieron los precios de exportación y entraron dólares al país.';
+  } else if (roll >= 0.28 && roll < 0.37) {
+    state.metrics.awareness += 4;
+    state.metrics.mediaRelevance += 5;
+    eventNote = ' 📱 MOMENTO VIRAL: Un recorte tuyo se volvió tendencia inesperada en redes.';
+  } else if (roll >= 0.37 && roll < 0.44 && state.allies.length > 0) {
+    state.metrics.politicalCapital -= 3;
+    state.metrics.rejection += 3;
+    eventNote = ' 🧨 INTERNA CALIENTE: Un dirigente de tu espacio dio declaraciones polémicas en radio.';
   } else if (roll > 0.86) {
     state.metrics.approval += 4;
     state.metrics.polling += 2;
@@ -1238,8 +1789,20 @@ export function applyChoiceToState(
   });
 
   state.pendingMinigame = null;
-  const prevChoiceIds = prevState.currentChoices.map((c) => c.id);
-  state.currentChoices = nextStage === 'finalizado' ? [] : generateChoicesForState(state, prevChoiceIds);
+  const shownNonMilestone = prevState.currentChoices
+    .map((c) => c.id)
+    .filter((id) => !MILESTONE_IDS.has(id));
+  const combinedRecent = [
+    ...(prevState.recentChoiceIds ?? []),
+    ...shownNonMilestone,
+  ].slice(-12);
+
+  state.currentChoices =
+    nextStage === 'finalizado' ? [] : generateChoicesForState(state, combinedRecent);
+  state.recentChoiceIds = [
+    ...combinedRecent,
+    ...state.currentChoices.map((c) => c.id).filter((id) => !MILESTONE_IDS.has(id)),
+  ].slice(-12);
   return state;
 }
 
