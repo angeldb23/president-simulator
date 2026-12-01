@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Globe2, Plus, Search, Sparkles, UserCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Globe2, Plus, Search, Shuffle, Sparkles, UserCheck } from 'lucide-react';
 import { createCustomCountry } from '../data/countries';
 import { ALL_WORLD_COUNTRIES } from '../data/worldCountries';
 import type {
@@ -41,6 +41,64 @@ const IDEOLOGIES: { id: Ideology; label: string }[] = [
   { id: 'libertario', label: 'Libertario' },
 ];
 
+const FIRST_NAMES = [
+  'Tomás', 'Lucía', 'Mateo', 'Valentina', 'Santiago', 'Camila',
+  'Martín', 'Sofía', 'Joaquín', 'Agustina', 'Nicolás', 'Florencia',
+  'Diego', 'Paula', 'Federico', 'Mariana', 'Lucas', 'Victoria',
+  'Andrés', 'Carolina', 'Gabriel', 'Daniela', 'Emiliano', 'Valeria',
+];
+
+const LAST_NAMES = [
+  'Vega', 'Mendoza', 'Rojas', 'Ferreyra', 'Sosa', 'Álvarez',
+  'Benítez', 'Navarro', 'Castro', 'Herrera', 'Morales', 'Peralta',
+  'Suárez', 'Quiroga', 'Romero', 'Cabrera', 'Giménez', 'Acosta',
+  'Domínguez', 'Silva', 'Pereyra', 'Medina', 'Ibarra', 'Córdoba',
+];
+
+const COUNTRY_CITIES: Record<string, string[]> = {
+  argentina: ['Buenos Aires', 'Córdoba', 'Rosario', 'Mendoza', 'Tucumán', 'La Plata', 'Salta', 'Mar del Plata'],
+  brasil: ['São Paulo', 'Río de Janeiro', 'Belo Horizonte', 'Curitiba', 'Porto Alegre', 'Salvador', 'Brasilia'],
+  chile: ['Santiago', 'Valparaíso', 'Concepción', 'Antofagasta', 'Temuco', 'La Serena'],
+  uruguay: ['Montevideo', 'Salto', 'Paysandú', 'Maldonado', 'Rivera'],
+  colombia: ['Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Cartagena', 'Bucaramanga'],
+  mexico: ['Ciudad de México', 'Guadalajara', 'Monterrey', 'Puebla', 'Tijuana', 'Mérida'],
+  peru: ['Lima', 'Arequipa', 'Trujillo', 'Cusco', 'Piura'],
+  espana: ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Málaga'],
+  usa: ['Chicago', 'Austin', 'Miami', 'Boston', 'Denver', 'Seattle', 'Atlanta'],
+  francia: ['París', 'Lyon', 'Marsella', 'Toulouse', 'Burdeos'],
+  alemania: ['Berlín', 'Múnich', 'Hamburgo', 'Colonia', 'Fráncfort'],
+  uk: ['Londres', 'Mánchester', 'Birmingham', 'Edimburgo', 'Liverpool'],
+};
+
+const FALLBACK_CITIES = [
+  'Capital Federal', 'Puerto Norte', 'San Martín', 'Villa Central',
+  'Costa Sur', 'Ciudad Nueva', 'Santa Fe', 'San Isidro',
+];
+
+const STRATEGIES: StrategyPath[] = [
+  'partido_existente',
+  'partido_propio',
+  'outsider_viral',
+  'causa_social',
+];
+
+function pickRandom<T>(items: T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function randomAge(): number {
+  return 28 + Math.floor(Math.random() * 36); // 28 to 63
+}
+
+function randomCityForCountry(countryId: string): string {
+  const list = COUNTRY_CITIES[countryId] || FALLBACK_CITIES;
+  return pickRandom(list);
+}
+
+function randomName(): string {
+  return `${pickRandom(FIRST_NAMES)} ${pickRandom(LAST_NAMES)}`;
+}
+
 export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
@@ -63,14 +121,27 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
   const [difficulty, setDifficulty] = useState<DifficultyMode>('dinamico');
   const [tone, setTone] = useState<ToneMode>('periodistico');
 
-  // Step 3
-  const [name, setName] = useState('Tomás Vega');
-  const [age, setAge] = useState(36);
-  const [city, setCity] = useState('Rosario');
-  const [profession, setProfession] = useState<Profession>('abogado');
-  const [ideology, setIdeology] = useState<Ideology>('centro');
-  const [strategy, setStrategy] = useState<StrategyPath>('partido_existente');
-  const [partyId, setPartyId] = useState<string>('lla');
+  // Step 3 (randomized on every new game)
+  const initialCountry = ALL_WORLD_COUNTRIES.find((c) => c.id === 'argentina') || ALL_WORLD_COUNTRIES[0];
+  const [name, setName] = useState(() => randomName());
+  const [age, setAge] = useState(() => randomAge());
+  const [city, setCity] = useState(() => randomCityForCountry(initialCountry.id));
+  const [cityEditedManually, setCityEditedManually] = useState(false);
+  const [profession, setProfession] = useState<Profession>(() => pickRandom(PROFESSIONS).id);
+  const [ideology, setIdeology] = useState<Ideology>(() => pickRandom(IDEOLOGIES).id);
+  const [strategy, setStrategy] = useState<StrategyPath>(() => pickRandom(STRATEGIES));
+  const [partyId, setPartyId] = useState<string>(() => pickRandom(initialCountry.parties).id);
+
+  const randomizeProfile = (country: CountryConfig) => {
+    setName(randomName());
+    setAge(randomAge());
+    setCity(randomCityForCountry(country.id));
+    setCityEditedManually(false);
+    setProfession(pickRandom(PROFESSIONS).id);
+    setIdeology(pickRandom(IDEOLOGIES).id);
+    setStrategy(pickRandom(STRATEGIES));
+    setPartyId(pickRandom(country.parties).id);
+  };
 
   const filteredCountries = useMemo(() => {
     const q = countrySearch.trim().toLowerCase();
@@ -96,10 +167,16 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
         partyNames: customParties,
       });
       setCustomCountryObj(built);
-      setPartyId(built.parties[0].id);
+      setPartyId(pickRandom(built.parties).id);
+      if (!cityEditedManually) {
+        setCity(pickRandom(FALLBACK_CITIES));
+      }
     } else {
       const c = ALL_WORLD_COUNTRIES.find((x) => x.id === selectedCountryId) || ALL_WORLD_COUNTRIES[0];
-      setPartyId(c.parties[0].id);
+      setPartyId(pickRandom(c.parties).id);
+      if (!cityEditedManually) {
+        setCity(randomCityForCountry(c.id));
+      }
     }
     setStep(2);
   };
@@ -445,9 +522,19 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
 
         {step === 3 && (
           <div className="space-y-5">
-            <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
-              <UserCheck className="h-5 w-5 text-emerald-400" />
-              <h2 className="text-base font-bold text-white">Tu Punto de Partida</h2>
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className="flex items-center gap-2">
+                <UserCheck className="h-5 w-5 text-emerald-400" />
+                <h2 className="text-base font-bold text-white">Tu Punto de Partida</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => randomizeProfile(activeCountry)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-emerald-400 transition hover:border-emerald-500 hover:bg-emerald-500/10"
+              >
+                <Shuffle className="h-3.5 w-3.5" />
+                Aleatorio
+              </button>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -474,7 +561,10 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ onStartGame }) => {
                 <label className="mb-1 block text-xs text-zinc-400">Ciudad / Provincia</label>
                 <input
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  onChange={(e) => {
+                    setCity(e.target.value);
+                    setCityEditedManually(true);
+                  }}
                   className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
